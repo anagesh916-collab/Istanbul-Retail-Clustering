@@ -1,4 +1,4 @@
-# Istanbul Retail Customer Segmentation
+# Istanbul Retail Shopping Transaction Segmentation
 
 **Student:** Aryan Nagesh  
 **Course:** BCA – 5th Semester  
@@ -6,7 +6,10 @@
 **Category:** Clustering / Unsupervised Machine Learning
 
 ## Project overview
-This project explores customer segmentation using retail transaction data. It cleans transaction records, aggregates them into customer-level behavioural features, scales the features, applies K-Means clustering, compares candidate cluster counts and exports segment profiles.
+This project groups shopping transactions from the Istanbul retail dataset into data-driven profiles using K-Means. The workflow cleans transaction data, encodes numeric and categorical shopping attributes, compares candidate cluster counts, and exports segment labels and cluster summaries.
+
+## Important dataset interpretation
+The source dataset description says the customer ID is assigned per operation. In the analysed records, each valid row had a distinct customer ID. Therefore, the ID is treated as a transaction reference rather than a stable repeat-customer identifier. Traditional customer-level RFM frequency/recency analysis would not be meaningful here. This project clusters **shopping transactions**, not repeat-customer histories.
 
 ## Repository structure
 ```text
@@ -22,62 +25,66 @@ Istanbul-Retail-Clustering/
 ├── charts/
 │   └── README.md
 ├── results/
-│   └── README.md
+│   ├── README.md
+│   ├── cluster_scores.csv
+│   ├── transaction_segments.csv
+│   ├── cluster_profile_summary.csv
+│   ├── transaction_clusters_pca.png
+│   └── cluster_size_distribution.png
 ├── report/
 │   ├── README.md
-│   └── Project_Report.md
+│   ├── Project_Report.md
+│   └── final report files
 └── presentation/
     ├── README.md
-    └── Presentation_Outline.md
+    ├── Presentation_Outline.md
+    └── final PowerPoint file
 ```
 
 ## Dataset
-The script expects `customer_shopping_data.csv` in the repository root. The dataset itself is not included. Download it from the dataset source and add it locally:
+Source: [Customer Shopping Dataset – Retail Sales Data](https://github.com/Elma-dev/Customer_Shopping_Dataset-_Retail_Sales_Data)
 
-- Source: https://github.com/Elma-dev/Customer_Shopping_Dataset-_Retail_Sales_Data
+The dataset documents shopping activity across 10 Istanbul malls from 2021–2023. Fields include invoice number, customer ID, gender, age, category, quantity, price, payment method, invoice date and shopping mall. The source CSV is downloaded by the GitHub Actions workflow and is not committed to this repository.
 
-Expected columns: `invoice_no`, `customer_id`, `age`, `category`, `quantity`, `price`, `invoice_date`, and `shopping_mall`. Additional fields such as gender and payment method may also be present. Verify the exact CSV schema before running.
-
-## Installation
+## Installation and local run
 Python 3.10+ is recommended.
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## Run
-After placing `customer_shopping_data.csv` in the root folder:
+Download the source CSV into the repository root as `customer_shopping_data.csv`, then run:
 
 ```bash
 python src/Istanbul_Retail_Clustering.py
 ```
 
-The Jupyter notebook is also available at `Istanbul_Retail_Clustering.ipynb`.
-
-Outputs:
-- `cluster_scores.csv`
-- `customer_segments.csv`
-- `cluster_profile_summary.csv`
-- `customer_clusters_pca.png`
-
 ## Methodology
-1. Load and validate data.
-2. Parse dates and clean essential numeric values.
-3. Calculate line sales as quantity × price.
-4. Aggregate transactions to one row per customer.
-5. Transform skewed metrics and standardise features.
-6. Fit K-Means models for k values 2 through 7.
-7. Compare inertia, silhouette, Davies–Bouldin and Calinski–Harabasz scores.
-8. Review customer profiles and export segment labels.
+1. Load and validate the source CSV.
+2. Convert age, quantity and price to numeric fields; clean invalid values.
+3. Parse invoice dates where possible and derive month and weekday; unparseable dates are labelled Unknown instead of discarding otherwise valid transactions.
+4. Calculate line sales as quantity × price.
+5. Standardise numeric shopping attributes and one-hot encode categorical attributes.
+6. Fit K-Means for candidate k values 2 through 7.
+7. Compare inertia, sampled silhouette, Davies–Bouldin and Calinski–Harabasz metrics.
+8. Select a candidate based on the combined diagnostics and inspect cluster profiles.
 
-## Important results note
-No actual clustering metrics or segment counts are claimed because the original CSV has not been provided and run in this workspace. Results should be generated from the genuine dataset. The report and presentation outline in this repository describe the methodology and output interpretation; do not present illustrative examples as measured results.
+## Outputs
+The workflow saves real analysis outputs under `results/`:
+- `cluster_scores.csv`: metric values for each tested k.
+- `transaction_segments.csv`: source transaction fields plus assigned cluster.
+- `cluster_profile_summary.csv`: median numeric values, modal categorical values and transaction counts by cluster.
+- `transaction_clusters_pca.png`: 2D PCA projection.
+- `cluster_size_distribution.png`: transaction counts per cluster.
+
+## Results integrity
+The numerical model output in `results/` is generated by running the code on the original public CSV. Cluster numbers are arbitrary labels; describe a segment by its profile, not by its numeric ID.
 
 ## Limitations
-- Transaction data does not capture every interaction or customer motivation.
-- Monetary comparisons over multiple years can be influenced by inflation.
-- K-Means is sensitive to scaling, outliers and feature selection.
-- Segment names should be based on actual cluster profiles, not cluster IDs.
+- The source customer ID is not a stable repeat-customer key in this dataset version.
+- Transaction-level clusters describe shopping operations, not longitudinal loyalty or churn.
+- K-Means is sensitive to feature design, outliers and the chosen cluster count.
+- Monetary values are in Turkish lira and span multiple years; inflation may affect comparisons.
 
 ## Author
 Aryan Nagesh — BCA 5th Semester
