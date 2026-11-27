@@ -1,4 +1,4 @@
-# Istanbul Retail Customer Segmentation — reproducible starter pipeline
+# Istanbul Retail Customer Segmentation — reproducible pipeline
 # Student: Aryan Nagesh | BCA 5th Semester | Naviotech Solutions
 
 import pandas as pd
@@ -10,6 +10,8 @@ from sklearn.metrics import silhouette_score, davies_bouldin_score, calinski_har
 from sklearn.decomposition import PCA
 
 DATA_PATH = "customer_shopping_data.csv"
+RANDOM_STATE = 42
+SILHOUETTE_SAMPLE_SIZE = 5000
 
 df = pd.read_csv(DATA_PATH)
 df.columns = df.columns.str.strip().str.lower()
@@ -26,6 +28,8 @@ for col in ["quantity", "price", "age"]:
 
 df = df.dropna(subset=["customer_id", "age", "quantity", "price", "invoice_date"])
 df = df[(df["quantity"] > 0) & (df["price"] > 0) & (df["age"] > 0)]
+if df.empty:
+    raise ValueError("No valid rows remain after cleaning.")
 df["sales"] = df["quantity"] * df["price"]
 
 snapshot = df["invoice_date"].max() + pd.Timedelta(days=1)
@@ -47,16 +51,22 @@ for col in ["recency", "frequency", "monetary", "avg_order_value", "total_quanti
     X[col] = np.log1p(X[col].clip(lower=0))
 
 X_scaled = StandardScaler().fit_transform(X)
+if len(customer) < 8:
+    raise ValueError(f"Need at least 8 customers for k=2..7 comparison; found {len(customer)}.")
+
 scores = []
 models = {}
+sample_size = min(SILHOUETTE_SAMPLE_SIZE, len(customer))
 for k in range(2, 8):
-    model = KMeans(n_clusters=k, random_state=42, n_init=20)
+    model = KMeans(n_clusters=k, random_state=RANDOM_STATE, n_init=20)
     labels = model.fit_predict(X_scaled)
     models[k] = model
     scores.append({
         "k": k,
         "inertia": model.inertia_,
-        "silhouette": silhouette_score(X_scaled, labels),
+        "silhouette": silhouette_score(
+            X_scaled, labels, sample_size=sample_size, random_state=RANDOM_STATE
+        ),
         "davies_bouldin": davies_bouldin_score(X_scaled, labels),
         "calinski_harabasz": calinski_harabasz_score(X_scaled, labels)
     })
@@ -73,16 +83,22 @@ summary["customers"] = customer.groupby("cluster").size()
 customer.to_csv("customer_segments.csv", index=False)
 summary.to_csv("cluster_profile_summary.csv")
 
-pca = PCA(n_components=2, random_state=42)
+pca = PCA(n_components=2, random_state=RANDOM_STATE)
 coords = pca.fit_transform(X_scaled)
 plt.figure(figsize=(8, 5))
-plt.scatter(coords[:, 0], coords[:, 1], c=customer["cluster"], cmap="tab10", s=12)
+plt.scatter(coords[:, 0], coords[:, 1], c=customer["cluster"], cmap="tab10", s=12, alpha=0.7)
 plt.xlabel("Principal component 1")
 plt.ylabel("Principal component 2")
-plt.title("Istanbul retail customer clusters (PCA projection)")
+plt.title(f"Istanbul retail customer clusters (PCA projection, k={chosen_k})")
 plt.tight_layout()
 plt.savefig("customer_clusters_pca.png", dpi=160)
-plt.show()
+plt.close()
 
-print("Chosen k:", chosen_k)
-print(summary)
+print(f"Valid transaction rows: {len(df):,}")
+print(f"Unique customers: {len(customer):,}")
+print(f"Chosen k: {chosen_k}")
+print(f"Silhouette sample size: {sample_size:,}")
+print("\nCluster evaluation:")
+print(score_df.round(4).to_string(index=False))
+print("\nCustomer cluster profiles (medians):")
+print(summary.to_string())
