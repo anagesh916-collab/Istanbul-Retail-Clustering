@@ -1,10 +1,16 @@
-# Istanbul Retail Customer Segmentation — reproducible pipeline
+# Istanbul Retail Shopping Transaction Segmentation
 # Student: Aryan Nagesh | BCA 5th Semester | Naviotech Solutions
+#
+# Important data note:
+# In the source data, customer_id is assigned per operation rather than being a
+# stable repeat-customer key. Therefore, each valid transaction is treated as
+# one observation; conventional customer-level RFM is not used.
 
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
-from sklearn.preprocessing import StandardScaler
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score, davies_bouldin_score, calinski_harabasz_score
 from sklearn.decomposition import PCA
@@ -16,49 +22,54 @@ SILHOUETTE_SAMPLE_SIZE = 5000
 df = pd.read_csv(DATA_PATH)
 df.columns = df.columns.str.strip().str.lower()
 
-required = ["invoice_no", "customer_id", "age", "category", "quantity",
-            "price", "invoice_date", "shopping_mall"]
+required = ["invoice_no", "customer_id", "gender", "age", "category",
+            "quantity", "price", "payment_method", "invoice_date", "shopping_mall"]
 missing = sorted(set(required) - set(df.columns))
 if missing:
     raise ValueError(f"Missing expected columns: {missing}")
 
-df["invoice_date"] = pd.to_datetime(df["invoice_date"], errors="coerce")
-for col in ["quantity", "price", "age"]:
+for col in ["age", "quantity", "price"]:
     df[col] = pd.to_numeric(df[col], errors="coerce")
 
-df = df.dropna(subset=["customer_id", "age", "quantity", "price", "invoice_date"])
-df = df[(df["quantity"] > 0) & (df["price"] > 0) & (df["age"] > 0)]
+# Parse mixed date formats without discarding otherwise valid shopping rows.
+dates = pd.to_datetime(df["invoice_date"], errors="coerce", format="mixed", dayfirst=True)
+df["invoice_month"] = dates.dt.month.map(lambda x: f"M{x:02d}" if pd.notna(x) else "Unknown")
+df["invoice_weekday"] = dates.dt.day_name().fillna("Unknown")
+
+df = df.dropna(subset=["age", "quantity", "price"])
+df = df[(df["age"] > 0) & (df["quantity"] > 0) & (df["price"] > 0)].copy()
 if df.empty:
-    raise ValueError("No valid rows remain after cleaning.")
+    raise ValueError("No valid transactions remain after cleaning.")
+
+for col in ["gender", "category", "payment_method", "shopping_mall"]:
+    df[col] = df[col].fillna("Unknown").astype(str).str.strip()
 df["sales"] = df["quantity"] * df["price"]
 
-snapshot = df["invoice_date"].max() + pd.Timedelta(days=1)
-customer = df.groupby("customer_id").agg(
-    recency=("invoice_date", lambda x: (snapshot - x.max()).days),
-    frequency=("invoice_no", "nunique"),
-    monetary=("sales", "sum"),
-    avg_order_value=("sales", "mean"),
-    total_quantity=("quantity", "sum"),
-    avg_age=("age", "mean"),
-    category_diversity=("category", "nunique"),
-    mall_diversity=("shopping_mall", "nunique")
-).reset_index()
+numeric_features = ["age", "quantity", "price", "sales"]
+categorical_features = [
+    "gender", "category", "payment_method", "shopping_mall",
+    "invoice_month", "invoice_weekday"
+]
+features = numeric_features + categorical_features
 
-features = ["recency", "frequency", "monetary", "avg_order_value",
-            "total_quantity", "avg_age", "category_diversity", "mall_diversity"]
-X = customer[features].copy()
-for col in ["recency", "frequency", "monetary", "avg_order_value", "total_quantity"]:
-    X[col] = np.log1p(X[col].clip(lower=0))
+preprocessor = ColumnTransformer(
+    transformers=[
+        ("numeric", StandardScaler(), numeric_features),
+        ("categorical", OneHotEncoder(handle_unknown="ignore", sparse_output=False), categorical_features)
+    ],
+    remainder="drop",
+    sparse_threshold=0
+)
+X_scaled = preprocessor.fit_transform(df[features])
 
-X_scaled = StandardScaler().fit_transform(X)
-if len(customer) < 8:
-    raise ValueError(f"Need at least 8 customers for k=2..7 comparison; found {len(customer)}.")
+if len(df) < 8:
+    raise ValueError(f"Need at least 8 valid transactions to compare k=2..7; found {len(df)}.")
 
 scores = []
 models = {}
-sample_size = min(SILHOUETTE_SAMPLE_SIZE, len(customer))
+sample_size = min(SILHOUETTE_SAMPLE_SIZE, len(df))
 for k in range(2, 8):
-    model = KMeans(n_clusters=k, random_state=RANDOM_STATE, n_init=20)
+    model = KMeans(n_clusters=k, random_state=RANDOM_STATE, n_init=10)
     labels = model.fit_predict(X_scaled)
     models[k] = model
     scores.append({
@@ -77,28 +88,42 @@ chosen_k = int(score_df.sort_values(
     ["silhouette", "davies_bouldin"], ascending=[False, True]
 ).iloc[0]["k"])
 
-customer["cluster"] = models[chosen_k].labels_
-summary = customer.groupby("cluster")[features].median().round(2)
-summary["customers"] = customer.groupby("cluster").size()
-customer.to_csv("customer_segments.csv", index=False)
+df["cluster"] = models[chosen_k].labels_
+summary_numeric = df.groupby("cluster")[numeric_features].median().round(2)
+summary_categorical = df.groupby("cluster")[categorical_features].agg(
+    lambda values: values.mode().iloc[0] if not values.mode().empty else "Unknown"
+)
+summary = summary_numeric.join(summary_categorical)
+summary["transactions"] = df.groupby("cluster").size()
 summary.to_csv("cluster_profile_summary.csv")
+df.to_csv("transaction_segments.csv", index=False)
 
-pca = PCA(n_components=2, random_state=RANDOM_STATE)
-coords = pca.fit_transform(X_scaled)
+# PCA projection of all encoded transaction rows for visual inspection.
+coords = PCA(n_components=2, random_state=RANDOM_STATE).fit_transform(X_scaled)
 plt.figure(figsize=(8, 5))
-plt.scatter(coords[:, 0], coords[:, 1], c=customer["cluster"], cmap="tab10", s=12, alpha=0.7)
+plt.scatter(coords[:, 0], coords[:, 1], c=df["cluster"], cmap="tab10", s=7, alpha=0.55)
 plt.xlabel("Principal component 1")
 plt.ylabel("Principal component 2")
-plt.title(f"Istanbul retail customer clusters (PCA projection, k={chosen_k})")
+plt.title(f"Istanbul retail transaction clusters (PCA, k={chosen_k})")
 plt.tight_layout()
-plt.savefig("customer_clusters_pca.png", dpi=160)
+plt.savefig("transaction_clusters_pca.png", dpi=160)
+plt.close()
+
+counts = df["cluster"].value_counts().sort_index()
+plt.figure(figsize=(7, 4))
+plt.bar(counts.index.astype(str), counts.values)
+plt.xlabel("Cluster")
+plt.ylabel("Number of transactions")
+plt.title("Transaction count by cluster")
+plt.tight_layout()
+plt.savefig("cluster_size_distribution.png", dpi=160)
 plt.close()
 
 print(f"Valid transaction rows: {len(df):,}")
-print(f"Unique customers: {len(customer):,}")
+print(f"Unique customer IDs in valid rows: {df['customer_id'].nunique():,}")
 print(f"Chosen k: {chosen_k}")
 print(f"Silhouette sample size: {sample_size:,}")
 print("\nCluster evaluation:")
 print(score_df.round(4).to_string(index=False))
-print("\nCustomer cluster profiles (medians):")
+print("\nTransaction cluster profiles (medians / modes):")
 print(summary.to_string())
