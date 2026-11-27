@@ -1,0 +1,1 @@
+Add the final project report files to this folder. The report should be kept consistent with the Python output. Replace illustrative descriptions with actual metrics and cluster profiles only after running the supplied dataset.
