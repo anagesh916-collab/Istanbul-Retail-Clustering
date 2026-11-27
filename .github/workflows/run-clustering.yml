@@ -2,6 +2,12 @@ name: Run Istanbul Retail Clustering
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "requirements.txt"
+      - ".github/workflows/run-clustering.yml"
 
 permissions:
   contents: write
