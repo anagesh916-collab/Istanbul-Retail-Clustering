@@ -1,0 +1,1 @@
+Running the Python pipeline creates `cluster_scores.csv`, `customer_segments.csv`, `cluster_profile_summary.csv` and `customer_clusters_pca.png` in the repository root. The actual CSV has not been run here, so no measured output files are included.
