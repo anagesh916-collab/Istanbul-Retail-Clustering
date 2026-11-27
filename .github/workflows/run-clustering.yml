@@ -1,4 +1,4 @@
-name: Run Istanbul Retail Clustering
+name: Run Istanbul Retail Transaction Clustering
 
 on:
   workflow_dispatch:
@@ -7,6 +7,7 @@ on:
     paths:
       - "src/**"
       - "requirements.txt"
+      - ".gitignore"
       - ".github/workflows/run-clustering.yml"
 
 permissions:
@@ -33,19 +34,20 @@ jobs:
       - name: Install requirements
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
 
-      - name: Run clustering pipeline
+      - name: Run transaction clustering pipeline
         run: python src/Istanbul_Retail_Clustering.py
 
       - name: Organise generated results
         run: |
           mkdir -p results
           mv cluster_scores.csv results/
-          mv customer_segments.csv results/
+          mv transaction_segments.csv results/
           mv cluster_profile_summary.csv results/
-          mv customer_clusters_pca.png results/
+          mv transaction_clusters_pca.png results/
+          mv cluster_size_distribution.png results/
 
       - name: Commit results to repository
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
-          commit_message: "Add actual clustering results from source dataset"
+          commit_message: "Add actual transaction clustering results"
           file_pattern: "results/*"
