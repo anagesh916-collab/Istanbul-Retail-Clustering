@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+customer_shopping_data.csv
+cluster_scores.csv
+customer_segments.csv
+cluster_profile_summary.csv
+customer_clusters_pca.png
