@@ -8,30 +8,27 @@
 ## Project overview
 This project explores customer segmentation using retail transaction data. It cleans transaction records, aggregates them into customer-level behavioural features, scales the features, applies K-Means clustering, compares candidate cluster counts and exports segment profiles.
 
-## Objectives
-- Understand customer purchase behaviour.
-- Clean and prepare transaction-level data.
-- Engineer Recency, Frequency, Monetary (RFM) and additional customer features.
-- Evaluate K-Means models using multiple metrics.
-- Interpret segments and suggest possible business actions.
-
 ## Repository structure
 ```text
 Istanbul-Retail-Clustering/
 ├── README.md
 ├── requirements.txt
+├── .gitignore
+├── Istanbul_Retail_Clustering.ipynb
 ├── src/
 │   └── Istanbul_Retail_Clustering.py
 ├── dataset/
 │   └── README.md
-├── results/
-│   └── README.md
 ├── charts/
 │   └── README.md
-├── report/
+├── results/
 │   └── README.md
+├── report/
+│   ├── README.md
+│   └── Project_Report.md
 └── presentation/
-    └── README.md
+    ├── README.md
+    └── Presentation_Outline.md
 ```
 
 ## Dataset
@@ -55,6 +52,8 @@ After placing `customer_shopping_data.csv` in the root folder:
 python src/Istanbul_Retail_Clustering.py
 ```
 
+The Jupyter notebook is also available at `Istanbul_Retail_Clustering.ipynb`.
+
 Outputs:
 - `cluster_scores.csv`
 - `customer_segments.csv`
@@ -72,7 +71,7 @@ Outputs:
 8. Review customer profiles and export segment labels.
 
 ## Important results note
-No actual clustering metrics or segment counts are claimed here because the original CSV has not been provided and run in this workspace. Results should be generated from the genuine dataset. Any example charts in the presentation/report are illustrative, not measured output.
+No actual clustering metrics or segment counts are claimed because the original CSV has not been provided and run in this workspace. Results should be generated from the genuine dataset. The report and presentation outline in this repository describe the methodology and output interpretation; do not present illustrative examples as measured results.
 
 ## Limitations
 - Transaction data does not capture every interaction or customer motivation.
