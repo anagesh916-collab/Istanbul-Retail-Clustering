@@ -1,0 +1,3 @@
+cluster,age,quantity,price,sales,gender,category,payment_method,shopping_mall,invoice_month,invoice_weekday,transactions
+0,43.0,4.0,1500.4,7502.0,Female,Clothing,Cash,Mall of Istanbul,M01,Monday,23845
+1,43.0,2.0,121.98,300.08,Female,Clothing,Cash,Mall of Istanbul,M01,Friday,75612
