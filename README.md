@@ -6,10 +6,10 @@
 **Category:** Clustering / Unsupervised Machine Learning
 
 ## Project overview
-This project groups shopping transactions from the Istanbul retail dataset into data-driven profiles using K-Means. The workflow cleans transaction data, encodes numeric and categorical shopping attributes, compares candidate cluster counts, and exports segment labels and cluster summaries.
+This project groups Istanbul retail shopping transactions into data-driven profiles using K-Means. It cleans transaction data, encodes numeric and categorical attributes, compares candidate cluster counts, and exports segment labels and cluster summaries.
 
 ## Important dataset interpretation
-The source dataset description says the customer ID is assigned per operation. In the analysed records, each valid row had a distinct customer ID. Therefore, the ID is treated as a transaction reference rather than a stable repeat-customer identifier. Traditional customer-level RFM frequency/recency analysis would not be meaningful here. This project clusters **shopping transactions**, not repeat-customer histories.
+The source dataset describes customer_id as assigned per operation. In the analysed file, each valid row had a distinct customer ID. It is therefore treated as an operation/transaction reference, not a stable repeat-customer key. The project clusters **transactions**, not longitudinal customer histories. Conventional customer-level RFM, loyalty and churn analysis is not claimed.
 
 ## Repository structure
 ```text
@@ -19,32 +19,29 @@ Istanbul-Retail-Clustering/
 ├── .gitignore
 ├── Istanbul_Retail_Clustering.ipynb
 ├── src/
-│   └── Istanbul_Retail_Clustering.py
+│   ├── Istanbul_Retail_Clustering.py
+│   └── build_submission_docs.py
 ├── dataset/
-│   └── README.md
 ├── charts/
-│   └── README.md
 ├── results/
-│   ├── README.md
 │   ├── cluster_scores.csv
 │   ├── transaction_segments.csv
 │   ├── cluster_profile_summary.csv
 │   ├── transaction_clusters_pca.png
 │   └── cluster_size_distribution.png
 ├── report/
-│   ├── README.md
 │   ├── Project_Report.md
-│   └── final report files
+│   ├── Project_Report_Aryan_Nagesh.pdf
+│   └── Project_Report_Aryan_Nagesh.docx
 └── presentation/
-    ├── README.md
     ├── Presentation_Outline.md
-    └── final PowerPoint file
+    └── Project_Presentation_Aryan_Nagesh.pptx
 ```
 
 ## Dataset
 Source: [Customer Shopping Dataset – Retail Sales Data](https://github.com/Elma-dev/Customer_Shopping_Dataset-_Retail_Sales_Data)
 
-The dataset documents shopping activity across 10 Istanbul malls from 2021–2023. Fields include invoice number, customer ID, gender, age, category, quantity, price, payment method, invoice date and shopping mall. The source CSV is downloaded by the GitHub Actions workflow and is not committed to this repository.
+The dataset documentation describes shopping activity across 10 Istanbul malls in 2021–2023. The model uses age, quantity, price, derived sales, gender, product category, payment method, shopping mall, invoice month and weekday.
 
 ## Installation and local run
 Python 3.10+ is recommended.
@@ -53,38 +50,40 @@ Python 3.10+ is recommended.
 pip install -r requirements.txt
 ```
 
-Download the source CSV into the repository root as `customer_shopping_data.csv`, then run:
+Download the source CSV to the repository root as `customer_shopping_data.csv`, then run:
 
 ```bash
 python src/Istanbul_Retail_Clustering.py
 ```
 
+The report and presentation can be rebuilt from the generated results with:
+
+```bash
+python src/build_submission_docs.py
+```
+
+## Actual model result
+The public source CSV was processed by GitHub Actions. The pipeline retained **99,457 valid transactions** and found **99,457 unique customer IDs**. The selected solution was **k = 2**, based on the highest sampled silhouette score among k = 2 through 7.
+
+For k=2: inertia = 699,921.07; sampled silhouette = 0.2064; Davies–Bouldin = 1.8473; Calinski–Harabasz = 21,519.32.
+
+Cluster 0 contains 23,845 transactions (24.0%) with median quantity 4, median unit price TL 1,500.40 and median transaction sales TL 7,502.00. Cluster 1 contains 75,612 transactions (76.0%) with median quantity 2, median unit price TL 121.98 and median transaction sales TL 300.08. The complete evaluation and profile tables are saved in `results/`.
+
 ## Methodology
 1. Load and validate the source CSV.
-2. Convert age, quantity and price to numeric fields; clean invalid values.
-3. Parse invoice dates where possible and derive month and weekday; unparseable dates are labelled Unknown instead of discarding otherwise valid transactions.
-4. Calculate line sales as quantity × price.
-5. Standardise numeric shopping attributes and one-hot encode categorical attributes.
-6. Fit K-Means for candidate k values 2 through 7.
+2. Convert numeric fields and clean invalid values.
+3. Derive invoice month and weekday where dates parse successfully.
+4. Calculate sales as quantity × unit price.
+5. Standardise numeric features and one-hot encode categorical features.
+6. Fit K-Means for k values 2 through 7.
 7. Compare inertia, sampled silhouette, Davies–Bouldin and Calinski–Harabasz metrics.
-8. Select a candidate based on the combined diagnostics and inspect cluster profiles.
-
-## Outputs
-The workflow saves real analysis outputs under `results/`:
-- `cluster_scores.csv`: metric values for each tested k.
-- `transaction_segments.csv`: source transaction fields plus assigned cluster.
-- `cluster_profile_summary.csv`: median numeric values, modal categorical values and transaction counts by cluster.
-- `transaction_clusters_pca.png`: 2D PCA projection.
-- `cluster_size_distribution.png`: transaction counts per cluster.
-
-## Results integrity
-The numerical model output in `results/` is generated by running the code on the original public CSV. Cluster numbers are arbitrary labels; describe a segment by its profile, not by its numeric ID.
+8. Interpret transaction profiles and export results.
 
 ## Limitations
-- The source customer ID is not a stable repeat-customer key in this dataset version.
-- Transaction-level clusters describe shopping operations, not longitudinal loyalty or churn.
-- K-Means is sensitive to feature design, outliers and the chosen cluster count.
-- Monetary values are in Turkish lira and span multiple years; inflation may affect comparisons.
+- Customer IDs are unique per operation in this dataset version, so repeat-customer history is not available.
+- These are transaction clusters, not customer loyalty or churn segments.
+- K-Means is sensitive to feature selection, outliers and the chosen cluster count.
+- Monetary values are in Turkish lira across multiple years; inflation may affect comparisons.
 
 ## Author
 Aryan Nagesh — BCA 5th Semester
